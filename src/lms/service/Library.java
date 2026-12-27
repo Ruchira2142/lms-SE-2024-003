@@ -1,8 +1,9 @@
 package lms.service;
 
-import lms.model.LibraryItem;
-import lms.model.Member;
+import lms.model.*;
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Library {
@@ -11,24 +12,21 @@ public class Library {
 
     public void addItem(LibraryItem item) {
         items.add(item);
+        System.out.println("Added via addItem(LibraryItem): " + item.getTitle());
+    }
+
+    public void addItem(Book book) {
+        items.add(book);
+        System.out.println("Added via addItem(Book): " + book.getTitle());
+    }
+
+    public void addItem(DVD dvd) {
+        items.add(dvd);
+        System.out.println("Added via addItem(DVD): " + dvd.getTitle());
     }
 
     public void addMember(Member member) {
         members.add(member);
-    }
-
-    public void listItems() {
-        System.out.println("--- Items in the library ---");
-        for (LibraryItem item : items) {
-            System.out.println(item);
-        }
-    }
-
-    public void listMembers() {
-        System.out.println("--- Registered members ---");
-        for (Member member : members) {
-            System.out.println(member);
-        }
     }
 
     public void printAllLateFees(int daysLate) {
@@ -37,4 +35,28 @@ public class Library {
             System.out.println(item.getTitle() + ": " + item.calculateLateFee(daysLate));
         }
     }
+
+    public void loanItem(LibraryItem item, Member member) {
+        item.loan(member);
+    }
+
+    public void reserveIfPossible(LibraryItem item, Member member) {
+        if (item instanceof Reservable reservable) {
+            reservable.reserve(member);
+        } else {
+            System.out.println(item.getTitle() + " cannot be reserved.");
+        }
+    }
+
+    public void printMembersRankedByActivity() {
+        List<Member> sorted = new ArrayList<>(members);
+        Collections.sort(sorted);
+        System.out.println("--- Members ranked by activity ---");
+        for (Member m : sorted) {
+            System.out.println(m.getName() + " (" + m.getBorrowedCount() + " borrowed)");
+        }
+    }
+
+    public List<LibraryItem> getItems() { return items; }
+    public List<Member> getMembers() { return members; }
 }

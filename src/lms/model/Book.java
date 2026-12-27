@@ -8,19 +8,10 @@ public class Book extends LibraryItem {
         setAuthor(author);
     }
 
-    public String getAuthor() {
-        return author;
-    }
+    public String getAuthor() { return author; }
 
     public void setAuthor(String author) {
-        if (author == null || author.isBlank()) {
-            throw new IllegalArgumentException("Author cannot be null or blank.");
-        }
+        if (author == null || author.isBlank()) throw new IllegalArgumentException("Author cannot be blank");
         this.author = author;
-    }
-
-    @Override
-    public String toString() {
-        return super.toString() + " [Author=" + author + "]";
     }
 }

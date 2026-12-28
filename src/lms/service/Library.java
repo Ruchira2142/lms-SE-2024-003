@@ -1,40 +1,91 @@
 package lms.service;
 
+import lms.Exception.ItemNotAvailableException;
+import lms.Exception.MemberNotFoundException;
 import lms.model.LibraryItem;
 import lms.model.Member;
+
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class Library {
     private final List<LibraryItem> items = new ArrayList<>();
     private final List<Member> members = new ArrayList<>();
 
-    public void addItem(LibraryItem item) {
+    public synchronized void addItem(LibraryItem item) {
         items.add(item);
     }
 
-    public void addMember(Member member) {
+    public synchronized void addMember(Member member) {
         members.add(member);
     }
 
-    public void listItems() {
-        System.out.println("--- Items in the library ---");
-        for (LibraryItem item : items) {
-            System.out.println(item);
-        }
+    public synchronized boolean hasItem(String id) {
+        return items.stream().anyMatch(i -> i.getId().equals(id));
     }
 
-    public void listMembers() {
-        System.out.println("--- Registered members ---");
-        for (Member member : members) {
-            System.out.println(member);
-        }
+    public synchronized LibraryItem findItem(String id) {
+        return items.stream()
+                .filter(i -> i.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Item not found: " + id));
     }
 
-    public void printAllLateFees(int daysLate) {
-        System.out.println("--- Late fees if " + daysLate + " day(s) late ---");
+    public synchronized Member findMember(String id) throws MemberNotFoundException {
+        return members.stream()
+                .filter(m -> m.getName().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new MemberNotFoundException("Member not found: " + id));
+    }
+
+    public synchronized List<LibraryItem> getItems() {
+        return new ArrayList<>(items);
+    }
+
+    public synchronized List<Member> getMembers() {
+        return new ArrayList<>(members);
+    }
+
+    public synchronized List<LibraryItem> search(String query) {
+        String q = query.toLowerCase();
+        return items.stream()
+                .filter(i -> i.getId().toLowerCase().contains(q) || i.getTitle().toLowerCase().contains(q))
+                .collect(Collectors.toList());
+    }
+
+    public synchronized List<LibraryItem> availableItems() {
+        return items.stream().filter(i -> !i.isBorrowed()).collect(Collectors.toList());
+    }
+
+    public synchronized Map<String, Long> loansPerMember() {
+        Map<String, Long> counts = new LinkedHashMap<>();
         for (LibraryItem item : items) {
-            System.out.println(item.getTitle() + ": " + item.calculateLateFee(daysLate));
+            if (item.isBorrowed() && item.getBorrowedBy() != null) {
+                String name = item.getBorrowedBy().getName();
+                counts.put(name, counts.getOrDefault(name, 0L) + 1);
+            }
         }
+        return counts;
+    }
+
+    public synchronized void borrowItem(String itemId, String memberId)
+            throws ItemNotAvailableException, MemberNotFoundException {
+        Member member = findMember(memberId);
+        LibraryItem item = findItem(itemId);
+        if (item.isBorrowed()) {
+            throw new ItemNotAvailableException(item.getTitle() + " is already on loan.");
+        }
+        item.loan(member);
+    }
+
+    public synchronized void returnItem(String itemId) throws ItemNotAvailableException {
+        LibraryItem item = findItem(itemId);
+        if (!item.isBorrowed()) {
+            throw new ItemNotAvailableException(item.getTitle() + " is not on loan.");
+        }
+        item.returnItem();
     }
 }
